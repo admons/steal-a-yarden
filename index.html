@@ -654,7 +654,7 @@
         
         const bots = [
             {
-                x: 150, y: 160, radius: BOT_RADIUS, speed: 2.5,
+                x: 150, y: 160, radius: BOT_RADIUS, speed: 1.8,
                 homeBase: 1, state: 'idle', target: null,
                 carrying: null, carryingFrom: null,
                 stealProgress: 0, stealingFrom: null,
@@ -662,7 +662,7 @@
                 wanderTarget: null, stateTimer: 0, color: '#ff4444'
             },
             {
-                x: 1050, y: 160, radius: BOT_RADIUS, speed: 2.8,
+                x: 1050, y: 160, radius: BOT_RADIUS, speed: 2.0,
                 homeBase: 2, state: 'idle', target: null,
                 carrying: null, carryingFrom: null,
                 stealProgress: 0, stealingFrom: null,
@@ -670,7 +670,7 @@
                 wanderTarget: null, stateTimer: 0, color: '#ff44ff'
             },
             {
-                x: 1050, y: 530, radius: BOT_RADIUS, speed: 3,
+                x: 1050, y: 530, radius: BOT_RADIUS, speed: 2.2,
                 homeBase: 3, state: 'idle', target: null,
                 carrying: null, carryingFrom: null,
                 stealProgress: 0, stealingFrom: null,
@@ -1084,17 +1084,29 @@
                         const dist = distance(player.x, player.y, bot.x, bot.y);
                         if (dist < BAT_RANGE + bot.radius) {
                             const char = bot.carrying;
-                            const originBase = bases[bot.carryingFrom];
-                            if (originBase) {
-                                char.x = originBase.dropZone.x + Math.random() * originBase.dropZone.width;
-                                char.y = originBase.dropZone.y + Math.random() * originBase.dropZone.height;
-                                originBase.characters.push(char);
+                            // If it's a rare character (from center), drop on floor so player can grab it
+                            if (bot.carryingFrom === -1) {
+                                // Drop at bot's current position
+                                char.x = bot.x;
+                                char.y = bot.y;
+                                char.walkProgress = 0;
+                                gameState.rareCharacter = char;
+                                gameState.rareSpawnTime = Date.now(); // Reset escape timer
+                                showNotification('💥 DROPPED! Grab it!');
+                            } else {
+                                // Regular character - return to origin base
+                                const originBase = bases[bot.carryingFrom];
+                                if (originBase) {
+                                    char.x = originBase.dropZone.x + Math.random() * originBase.dropZone.width;
+                                    char.y = originBase.dropZone.y + Math.random() * originBase.dropZone.height;
+                                    originBase.characters.push(char);
+                                }
+                                showNotification('💥 HIT!');
                             }
                             bot.carrying = null;
                             bot.carryingFrom = null;
                             bot.state = 'flee';
-                            bot.stateTimer = 2000;
-                            showNotification('💥 HIT!');
+                            bot.stateTimer = 3000;
                         }
                     }
                 });
@@ -1172,7 +1184,8 @@
                 if (bot.stateTimer > 0) bot.stateTimer -= deltaTime;
                 
                 const playerInMyBase = circleInRect(player.x, player.y, player.radius, homeBase);
-                if (playerInMyBase && bot.state !== 'defend') {
+                // Bots are slow to notice player - only defend 40% of the time
+                if (playerInMyBase && bot.state !== 'defend' && Math.random() < 0.4) {
                     bot.state = 'defend';
                     bot.stateTimer = 0;
                 }
@@ -1180,9 +1193,10 @@
                 switch(bot.state) {
                     case 'idle':
                         if (bot.stateTimer <= 0) {
-                            if (gameState.rareCharacter && Math.random() < 0.7) {
+                            // Bots are lazy - mostly wander, rarely chase or steal
+                            if (gameState.rareCharacter && Math.random() < 0.25) {
                                 bot.state = 'chaseRare';
-                            } else if (Math.random() < 0.4) {
+                            } else if (Math.random() < 0.12) {
                                 bot.state = 'stealFromPlayer';
                             } else {
                                 bot.state = 'wander';
@@ -1191,7 +1205,8 @@
                                     y: 150 + Math.random() * (BASE_HEIGHT - 300)
                                 };
                             }
-                            bot.stateTimer = 3000 + Math.random() * 2000;
+                            // Bots take longer breaks
+                            bot.stateTimer = 4000 + Math.random() * 3000;
                         }
                         break;
                         
@@ -1215,8 +1230,9 @@
                             const dist = distance(bot.x, bot.y, gameState.rareCharacter.x, gameState.rareCharacter.y);
                             if (dist > 20) {
                                 const angle = Math.atan2(gameState.rareCharacter.y - bot.y, gameState.rareCharacter.x - bot.x);
-                                bot.x += Math.cos(angle) * (bot.speed * 1.2);
-                                bot.y += Math.sin(angle) * (bot.speed * 1.2);
+                                // Bots are slower when chasing rare
+                                bot.x += Math.cos(angle) * (bot.speed * 0.9);
+                                bot.y += Math.sin(angle) * (bot.speed * 0.9);
                             } else {
                                 bot.carrying = gameState.rareCharacter;
                                 bot.carryingFrom = -1;
@@ -1243,7 +1259,8 @@
                             } else {
                                 const stealableChars = playerBase.characters.filter(c => !c.inSafeRoom);
                                 if (stealableChars.length > 0) {
-                                    bot.stealProgress += deltaTime;
+                                    // Bots steal 50% slower than player
+                                    bot.stealProgress += deltaTime * 0.5;
                                     bot.stealingFrom = 0;
                                     
                                     if (bot.stealProgress >= STEAL_TIME) {
@@ -1300,13 +1317,15 @@
                             const dist = distance(bot.x, bot.y, player.x, player.y);
                             if (dist > bot.radius + player.radius) {
                                 const angle = Math.atan2(player.y - bot.y, player.x - bot.x);
-                                bot.x += Math.cos(angle) * (bot.speed * 1.3);
-                                bot.y += Math.sin(angle) * (bot.speed * 1.3);
+                                // Bots are slower when defending
+                                bot.x += Math.cos(angle) * (bot.speed * 0.8);
+                                bot.y += Math.sin(angle) * (bot.speed * 0.8);
                             } else if (bot.batCooldown <= 0) {
                                 bot.isSwinging = true;
                                 bot.swingAngle = 0;
                                 bot.swingDirection = Math.atan2(player.y - bot.y, player.x - bot.x);
-                                bot.batCooldown = BAT_COOLDOWN * 1.5;
+                                // Bots swing slower
+                                bot.batCooldown = BAT_COOLDOWN * 2.5;
                                 
                                 if (player.carrying && dist < BAT_RANGE + player.radius) {
                                     const char = player.carrying;
