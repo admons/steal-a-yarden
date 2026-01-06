@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brainrot Steal Tycoon</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Orbitron:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', monospace;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            border: 4px solid #ff006e;
+            border-radius: 12px;
+            box-shadow: 
+                0 0 30px rgba(255, 0, 110, 0.5),
+                0 0 60px rgba(255, 0, 110, 0.3),
+                inset 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        #gameCanvas {
+            display: block;
+            border-radius: 8px;
+        }
+        
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 70%, transparent 100%);
+            border-radius: 8px 8px 0 0;
+            gap: 15px;
+        }
+        
+        .ui-stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 14px;
+            text-shadow: 0 0 10px currentColor;
+        }
+        
+        .ui-stat.money {
+            color: #00ff88;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .ui-stat.floor {
+            color: #ffd700;
+        }
+        
+        .ui-stat.collection {
+            color: #00bfff;
+        }
+        
+        #rebirth-btn {
+            background: linear-gradient(135deg, #ff006e 0%, #8b0035 100%);
+            border: 2px solid #ff4d94;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: 'Bangers', cursive;
+            font-size: 16px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        #rebirth-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 0, 110, 0.7);
+        }
+        
+        #rebirth-btn:disabled {
+            background: linear-gradient(135deg, #333 0%, #222 100%);
+            border-color: #444;
+            color: #666;
+            cursor: not-allowed;
+        }
+        
+        #buy-panel {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 2px solid #333;
+        }
+        
+        .buy-btn {
+            background: linear-gradient(135deg, #2d2d44 0%, #1a1a2e 100%);
+            border: 2px solid #444;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .buy-btn:hover:not(:disabled) {
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+        }
+        
+        .buy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .buy-btn .emoji {
+            font-size: 24px;
+        }
+        
+        .buy-btn .price {
+            color: #00ff88;
+            font-size: 10px;
+        }
+        
+        #notification {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 110, 0.9);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            text-align: center;
+        }
+        
+        #notification.show {
+            opacity: 1;
+        }
+        
+        #spawn-timer {
+            position: absolute;
+            top: 55px;
+            right: 20px;
+            color: #ff6b6b;
+            font-size: 12px;
+            text-shadow: 0 0 10px #ff6b6b;
+        }
+        
+        #controls-hint {
+            position: absolute;
+            bottom: 70px;
+            left: 10px;
+            color: rgba(255,255,255,0.5);
+            font-size: 10px;
+            line-height: 1.6;
+        }
+        
+        .title {
+            font-family: 'Bangers', cursive;
+            font-size: 48px;
+            color: #ff006e;
+            text-shadow: 
+                0 0 10px #ff006e,
+                0 0 20px #ff006e,
+                3px 3px 0 #000;
+            margin-bottom: 15px;
+            letter-spacing: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">BRAINROT STEAL TYCOON</h1>
+    
+    <div id="game-container">
+        <canvas id="gameCanvas" width="1200" height="700"></canvas>
+        
+        <div id="ui-overlay">
+            <div class="ui-stat money">
+                <span>💰</span>
+                <span id="money-display">$0</span>
+            </div>
+            <div class="ui-stat floor">
+                <span>🏢</span>
+                <span>Floor: <span id="floor-display">1</span></span>
+            </div>
+            <div class="ui-stat collection">
+                <span>📦</span>
+                <span>Collection: <span id="collection-display">0/5</span></span>
+            </div>
+            <button id="rebirth-btn" disabled>⚡ REBIRTH ⚡</button>
+        </div>
+        
+        <div id="spawn-timer"></div>
+        
+        <div id="buy-panel">
+            <button class="buy-btn" data-char="0">
+                <span class="emoji">💀</span>
+                <span class="price">$50</span>
+            </button>
+            <button class="buy-btn" data-char="1">
+                <span class="emoji">🤡</span>
+                <span class="price">$75</span>
+            </button>
+            <button class="buy-btn" data-char="2">
+                <span class="emoji">👽</span>
+                <span class="price">$100</span>
+            </button>
+            <button class="buy-btn" data-char="3">
+                <span class="emoji">💩</span>
+                <span class="price">$150</span>
+            </button>
+            <button class="buy-btn" data-char="4">
+                <span class="emoji">👹</span>
+                <span class="price">$200</span>
+            </button>
+        </div>
+        
+        <div id="notification"></div>
+        
+        <div id="controls-hint">
+            WASD/Arrows: Move<br>
+            SPACE: Swing Bat<br>
+            E/Hold Click: Steal
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // GAME CONSTANTS
+        // ============================================
+        const CANVAS_WIDTH = 1200;
+        const CANVAS_HEIGHT = 700;
+        const PLAYER_RADIUS = 20;
+        const BOT_RADIUS = 18;
+        const PLAYER_SPEED = 4;
+        const CARRYING_SPEED_MULT = 0.5;
+        const STEAL_TIME = 2000; // ms to steal
+        const BAT_COOLDOWN = 500; // ms
+        const BAT_RANGE = 60;
+        const RARE_SPAWN_INTERVAL = 60000; // 60 seconds
+        const RARE_ESCAPE_TIME = 15000; // 15 seconds before walking to void
+        
+        const CHARACTER_TYPES = [
+            { emoji: '💀', name: 'Skull', price: 50, income: 1, rarity: 'common' },
+            { emoji: '🤡', name: 'Clown', price: 75, income: 2, rarity: 'common' },
+            { emoji: '👽', name: 'Alien', price: 100, income: 3, rarity: 'uncommon' },
+            { emoji: '💩', name: 'Poop', price: 150, income: 4, rarity: 'uncommon' },
+            { emoji: '👹', name: 'Demon', price: 200, income: 5, rarity: 'rare' }
+        ];
+        
+        const REBIRTH_THRESHOLDS = [1000, 5000, 20000, Infinity];
+        
+        const BASE_SKINS = {
+            default: { fill: '#1a3a5c', stroke: '#2d5a8c', name: 'Default' },
+            gold: { fill: '#5c4a1a', stroke: '#ffd700', name: 'Gold' },
+            silver: { fill: '#3a3a3a', stroke: '#c0c0c0', name: 'Silver' },
+            halloween: { fill: '#2a1a3a', stroke: '#ff6b00', name: 'Halloween' },
+            christmas: { fill: '#1a3a1a', stroke: '#ff0000', name: 'Christmas' }
+        };
+        
+        // ============================================
+        // GAME STATE
+        // ============================================
+        const gameState = {
+            money: 100,
+            floor: 1,
+            collectedTypes: new Set(),
+            unlockedSkins: ['default'],
+            currentSkin: 'default',
+            incomeMultiplier: 1,
+            lastIncomeTime: 0,
+            lastRareSpawn: Date.now(),
+            rareCharacter: null,
+            rareSpawnTime: 0,
+            isPaused: false
+        };
+        
+        // ============================================
+        // INPUT STATE
+        // ============================================
+        const keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            space: false,
+            interact: false
+        };
+        
+        let mouseDown = false;
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        // ============================================
+        // ENTITIES
+        // ============================================
+        
+        // Player
+        const player = {
+            x: 200,
+            y: 550,
+            radius: PLAYER_RADIUS,
+            speed: PLAYER_SPEED,
+            carrying: null,
+            carryingFrom: null,
+            stealProgress: 0,
+            stealingFrom: null,
+            batCooldown: 0,
+            isSwinging: false,
+            swingAngle: 0,
+            swingDirection: 0,
+            color: '#00bfff'
+        };
+        
+        // Bases
+        const bases = [
+            // Player base (bottom-left)
+            {
+                x: 50,
+                y: 450,
+                width: 220,
+                height: 180,
+                owner: 'player',
+                characters: [],
+                dropZone: { x: 100, y: 500, width: 80, height: 80 },
+                safeRoom: { x: 180, y: 530, width: 70, height: 80 },
+                color: '#1a3a5c',
+                strokeColor: '#00bfff'
+            },
+            // Bot base 1 (top-left)
+            {
+                x: 50,
+                y: 80,
+                width: 200,
+                height: 160,
+                owner: 'bot1',
+                characters: [],
+                dropZone: { x: 100, y: 120, width: 70, height: 70 },
+                safeRoom: { x: 170, y: 140, width: 60, height: 70 },
+                color: '#5c1a1a',
+                strokeColor: '#ff4444'
+            },
+            // Bot base 2 (top-right)
+            {
+                x: 950,
+                y: 80,
+                width: 200,
+                height: 160,
+                owner: 'bot2',
+                characters: [],
+                dropZone: { x: 1000, y: 120, width: 70, height: 70 },
+                safeRoom: { x: 1070, y: 140, width: 60, height: 70 },
+                color: '#4a1a4a',
+                strokeColor: '#ff44ff'
+            },
+            // Bot base 3 (bottom-right)
+            {
+                x: 950,
+                y: 450,
+                width: 200,
+                height: 180,
+                owner: 'bot3',
+                characters: [],
+                dropZone: { x: 1000, y: 500, width: 70, height: 80 },
+                safeRoom: { x: 1070, y: 530, width: 60, height: 80 },
+                color: '#1a4a1a',
+                strokeColor: '#44ff44'
+            }
+        ];
+        
+        // Initialize some characters in bases
+        function initializeCharacters() {
+            // Player starts with 2 basic characters
+            bases[0].characters = [
+                createCharacter(0, 120, 520),
+                createCharacter(0, 150, 550)
+            ];
+            
+            // Each bot base gets some characters
+            bases[1].characters = [
+                createCharacter(1, 120, 150),
+                createCharacter(2, 150, 180)
+            ];
+            bases[2].characters = [
+                createCharacter(0, 1020, 150),
+                createCharacter(3, 1050, 180)
+            ];
+            bases[3].characters = [
+                createCharacter(1, 1020, 520),
+                createCharacter(4, 1050, 550)
+            ];
+        }
+        
+        function createCharacter(typeIndex, x, y, inSafeRoom = false) {
+            const type = CHARACTER_TYPES[typeIndex];
+            return {
+                typeIndex,
+                emoji: type.emoji,
+                income: type.income,
+                x,
+                y,
+                inSafeRoom,
+                originBase: null
+            };
+        }
+        
+        // Bots
+        const bots = [
+            {
+                x: 150,
+                y: 160,
+                radius: BOT_RADIUS,
+                speed: 2.5,
+                homeBase: 1,
+                state: 'idle',
+                target: null,
+                carrying: null,
+                carryingFrom: null,
+                stealProgress: 0,
+                stealingFrom: null,
+                batCooldown: 0,
+                isSwinging: false,
+                swingAngle: 0,
+                wanderTarget: null,
+                stateTimer: 0,
+                color: '#ff4444'
+            },
+            {
+                x: 1050,
+                y: 160,
+                radius: BOT_RADIUS,
+                speed: 2.8,
+                homeBase: 2,
+                state: 'idle',
+                target: null,
+                carrying: null,
+                carryingFrom: null,
+                stealProgress: 0,
+                stealingFrom: null,
+                batCooldown: 0,
+                isSwinging: false,
+                swingAngle: 0,
+                wanderTarget: null,
+                stateTimer: 0,
+                color: '#ff44ff'
+            },
+            {
+                x: 1050,
+                y: 530,
+                radius: BOT_RADIUS,
+                speed: 3,
+                homeBase: 3,
+                state: 'idle',
+                target: null,
+                carrying: null,
+                carryingFrom: null,
+                stealProgress: 0,
+                stealingFrom: null,
+                batCooldown: 0,
+                isSwinging: false,
+                swingAngle: 0,
+                wanderTarget: null,
+                stateTimer: 0,
+                color: '#44ff44'
+            }
+        ];
+        
+        // Red Path and Void Gate
+        const voidGate = {
+            x: CANVAS_WIDTH - 80,
+            y: CANVAS_HEIGHT / 2,
+            width: 60,
+            height: 100
+        };
+        
+        const redPath = {
+            startX: CANVAS_WIDTH / 2,
+            startY: CANVAS_HEIGHT / 2,
+            endX: voidGate.x,
+            endY: voidGate.y + voidGate.height / 2
+        };
+        
+        // ============================================
+        // CANVAS SETUP
+        // ============================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI Elements
+        const moneyDisplay = document.getElementById('money-display');
+        const floorDisplay = document.getElementById('floor-display');
+        const collectionDisplay = document.getElementById('collection-display');
+        const rebirthBtn = document.getElementById('rebirth-btn');
+        const notification = document.getElementById('notification');
+        const spawnTimer = document.getElementById('spawn-timer');
+        const buyButtons = document.querySelectorAll('.buy-btn');
+        
+        // ============================================
+        // INPUT HANDLING
+        // ============================================
+        document.addEventListener('keydown', (e) => {
+            switch(e.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                    keys.up = true;
+                    break;
+                case 'KeyS':
+                case 'ArrowDown':
+                    keys.down = true;
+                    break;
+                case 'KeyA':
+                case 'ArrowLeft':
+                    keys.left = true;
+                    break;
+                case 'KeyD':
+                case 'ArrowRight':
+                    keys.right = true;
+                    break;
+                case 'Space':
+                    e.preventDefault();
+                    keys.space = true;
+                    break;
+                case 'KeyE':
+                    keys.interact = true;
+                    break;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            switch(e.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                    keys.up = false;
+                    break;
+                case 'KeyS':
+                case 'ArrowDown':
+                    keys.down = false;
+                    break;
+                case 'KeyA':
+                case 'ArrowLeft':
+                    keys.left = false;
+                    break;
+                case 'KeyD':
+                case 'ArrowRight':
+                    keys.right = false;
+                    break;
+                case 'Space':
+                    keys.space = false;
+                    break;
+                case 'KeyE':
+                    keys.interact = false;
+                    break;
+            }
+        });
+        
+        canvas.addEventListener('mousedown', (e) => {
+            mouseDown = true;
+            updateMousePos(e);
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            mouseDown = false;
+        });
+        
+        canvas.addEventListener('mousemove', updateMousePos);
+        
+        function updateMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        }
+        
+        // Buy buttons
+        buyButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const charIndex = parseInt(btn.dataset.char);
+                buyCharacter(charIndex);
+            });
+        });
+        
+        // Rebirth button
+        rebirthBtn.addEventListener('click', doRebirth);
+        
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        function distance(x1, y1, x2, y2) {
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+        
+        function pointInRect(px, py, rect) {
+            return px >= rect.x && px <= rect.x + rect.width &&
+                   py >= rect.y && py <= rect.y + rect.height;
+        }
+        
+        function circleInRect(cx, cy, cr, rect) {
+            return cx + cr > rect.x && cx - cr < rect.x + rect.width &&
+                   cy + cr > rect.y && cy - cr < rect.y + rect.height;
+        }
+        
+        function showNotification(text, duration = 2000) {
+            notification.textContent = text;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+        
+        function getBaseByOwner(owner) {
+            return bases.find(b => b.owner === owner);
+        }
+        
+        // ============================================
+        // GAME LOGIC
+        // ============================================
+        
+        function buyCharacter(typeIndex) {
+            const type = CHARACTER_TYPES[typeIndex];
+            if (gameState.money >= type.price) {
+                gameState.money -= type.price;
+                const playerBase = bases[0];
+                const dropZone = playerBase.dropZone;
+                const newChar = createCharacter(
+                    typeIndex,
+                    dropZone.x + Math.random() * dropZone.width,
+                    dropZone.y + Math.random() * dropZone.height
+                );
+                playerBase.characters.push(newChar);
+                gameState.collectedTypes.add(typeIndex);
+                showNotification(`Bought ${type.emoji} ${type.name}!`);
+                checkCollectionComplete();
+            }
+        }
+        
+        function checkCollectionComplete() {
+            if (gameState.collectedTypes.size >= CHARACTER_TYPES.length) {
+                const skinNames = ['gold', 'silver', 'halloween', 'christmas'];
+                const skinToUnlock = skinNames[gameState.floor - 1];
+                if (skinToUnlock && !gameState.unlockedSkins.includes(skinToUnlock)) {
+                    gameState.unlockedSkins.push(skinToUnlock);
+                    gameState.currentSkin = skinToUnlock;
+                    showNotification(`🎉 Unlocked ${BASE_SKINS[skinToUnlock].name} Skin!`, 3000);
+                }
+            }
+        }
+        
+        function doRebirth() {
+            if (gameState.floor >= 4) return;
+            if (gameState.money < REBIRTH_THRESHOLDS[gameState.floor - 1]) return;
+            
+            gameState.floor++;
+            gameState.money = 100;
+            gameState.incomeMultiplier *= 1.5;
+            
+            // Reset characters but keep collection record
+            bases.forEach((base, i) => {
+                if (i === 0) {
+                    base.characters = [
+                        createCharacter(0, 120, 520),
+                        createCharacter(0, 150, 550)
+                    ];
+                } else {
+                    base.characters = [
+                        createCharacter(Math.floor(Math.random() * 5), base.dropZone.x + 20, base.dropZone.y + 30),
+                        createCharacter(Math.floor(Math.random() * 5), base.dropZone.x + 50, base.dropZone.y + 50)
+                    ];
+                }
+            });
+            
+            // Reset player state
+            player.carrying = null;
+            player.carryingFrom = null;
+            player.stealProgress = 0;
+            
+            // Make bots faster/smarter
+            bots.forEach(bot => {
+                bot.speed += 0.3;
+                bot.carrying = null;
+                bot.carryingFrom = null;
+                bot.state = 'idle';
+            });
+            
+            showNotification(`⚡ REBIRTH! Welcome to Floor ${gameState.floor}! ⚡`, 3000);
+        }
+        
+        function generateIncome(deltaTime) {
+            gameState.lastIncomeTime += deltaTime;
+            if (gameState.lastIncomeTime >= 1000) {
+                gameState.lastIncomeTime = 0;
+                let income = 0;
+                bases[0].characters.forEach(char => {
+                    income += char.income * gameState.incomeMultiplier;
+                });
+                gameState.money += Math.floor(income);
+            }
+        }
+        
+        function spawnRareCharacter() {
+            const now = Date.now();
+            const timeSinceSpawn = now - gameState.lastRareSpawn;
+            
+            // Update spawn timer display
+            const timeToSpawn = Math.max(0, RARE_SPAWN_INTERVAL - timeSinceSpawn);
+            if (timeToSpawn > 0 && !gameState.rareCharacter) {
+                spawnTimer.textContent = `⭐ Rare spawn in: ${Math.ceil(timeToSpawn / 1000)}s`;
+            } else if (gameState.rareCharacter) {
+                const escapeTime = RARE_ESCAPE_TIME - (now - gameState.rareSpawnTime);
+                if (escapeTime > 0) {
+                    spawnTimer.textContent = `⚠️ Rare escaping in: ${Math.ceil(escapeTime / 1000)}s`;
+                }
+            } else {
+                spawnTimer.textContent = '';
+            }
+            
+            // Spawn new rare
+            if (timeSinceSpawn >= RARE_SPAWN_INTERVAL && !gameState.rareCharacter) {
+                const rareType = CHARACTER_TYPES[4]; // Demon is rarest
+                gameState.rareCharacter = {
+                    typeIndex: 4,
+                    emoji: '🌟' + rareType.emoji,
+                    income: rareType.income * 3,
+                    x: CANVAS_WIDTH / 2,
+                    y: CANVAS_HEIGHT / 2,
+                    isRare: true,
+                    walkProgress: 0
+                };
+                gameState.rareSpawnTime = now;
+                gameState.lastRareSpawn = now;
+                showNotification('⭐ RARE CHARACTER SPAWNED! ⭐', 2000);
+            }
+            
+            // Handle rare character walking to void
+            if (gameState.rareCharacter) {
+                const escapeTime = now - gameState.rareSpawnTime;
+                if (escapeTime >= RARE_ESCAPE_TIME) {
+                    // Walk towards void
+                    gameState.rareCharacter.walkProgress += 0.005;
+                    const t = gameState.rareCharacter.walkProgress;
+                    gameState.rareCharacter.x = redPath.startX + (redPath.endX - redPath.startX) * t;
+                    gameState.rareCharacter.y = redPath.startY + (redPath.endY - redPath.startY) * t;
+                    
+                    if (gameState.rareCharacter.walkProgress >= 1) {
+                        showNotification('💨 The rare character escaped into the void!', 2000);
+                        gameState.rareCharacter = null;
+                    }
+                }
+            }
+        }
+        
+        function updatePlayer(deltaTime) {
+            // Movement
+            let dx = 0, dy = 0;
+            if (keys.up) dy -= 1;
+            if (keys.down) dy += 1;
+            if (keys.left) dx -= 1;
+            if (keys.right) dx += 1;
+            
+            // Normalize diagonal movement
+            if (dx !== 0 && dy !== 0) {
+                dx *= 0.707;
+                dy *= 0.707;
+            }
+            
+            let speed = player.speed;
+            if (player.carrying) speed *= CARRYING_SPEED_MULT;
+            
+            player.x += dx * speed;
+            player.y += dy * speed;
+            
+            // Bounds
+            player.x = Math.max(player.radius, Math.min(CANVAS_WIDTH - player.radius, player.x));
+            player.y = Math.max(player.radius + 50, Math.min(CANVAS_HEIGHT - player.radius - 60, player.y));
+            
+            // Bat swing
+            if (player.batCooldown > 0) {
+                player.batCooldown -= deltaTime;
+            }
+            
+            if (keys.space && player.batCooldown <= 0 && !player.isSwinging) {
+                player.isSwinging = true;
+                player.swingAngle = 0;
+                player.swingDirection = Math.atan2(mouseY - player.y, mouseX - player.x);
+                player.batCooldown = BAT_COOLDOWN;
+            }
+            
+            if (player.isSwinging) {
+                player.swingAngle += 0.3;
+                if (player.swingAngle >= Math.PI) {
+                    player.isSwinging = false;
+                    player.swingAngle = 0;
+                }
+                
+                // Check hit on bots carrying something
+                bots.forEach(bot => {
+                    if (bot.carrying) {
+                        const dist = distance(player.x, player.y, bot.x, bot.y);
+                        if (dist < BAT_RANGE + bot.radius) {
+                            // Hit! Return character to origin
+                            const char = bot.carrying;
+                            const originBase = bases[bot.carryingFrom];
+                            if (originBase) {
+                                char.x = originBase.dropZone.x + Math.random() * originBase.dropZone.width;
+                                char.y = originBase.dropZone.y + Math.random() * originBase.dropZone.height;
+                                originBase.characters.push(char);
+                            }
+                            bot.carrying = null;
+                            bot.carryingFrom = null;
+                            bot.state = 'flee';
+                            bot.stateTimer = 2000;
+                            showNotification('💥 BAT HIT! Character returned!');
+                        }
+                    }
+                });
+            }
+            
+            // Stealing logic
+            const isInteracting = keys.interact || mouseDown;
+            let nearEnemyBase = null;
+            
+            for (let i = 1; i < bases.length; i++) {
+                const base = bases[i];
+                if (circleInRect(player.x, player.y, player.radius, base)) {
+                    nearEnemyBase = i;
+                    break;
+                }
+            }
+            
+            // Check for rare character pickup
+            if (gameState.rareCharacter && !player.carrying) {
+                const dist = distance(player.x, player.y, gameState.rareCharacter.x, gameState.rareCharacter.y);
+                if (dist < player.radius + 30) {
+                    player.carrying = gameState.rareCharacter;
+                    player.carryingFrom = -1; // Special indicator for rare
+                    gameState.rareCharacter = null;
+                    showNotification('🌟 You grabbed the RARE character!');
+                }
+            }
+            
+            if (isInteracting && nearEnemyBase !== null && !player.carrying) {
+                const base = bases[nearEnemyBase];
+                const stealableChars = base.characters.filter(c => !c.inSafeRoom);
+                
+                if (stealableChars.length > 0) {
+                    player.stealingFrom = nearEnemyBase;
+                    player.stealProgress += deltaTime;
+                    
+                    if (player.stealProgress >= STEAL_TIME) {
+                        // Steal successful
+                        const stolenChar = stealableChars[Math.floor(Math.random() * stealableChars.length)];
+                        const charIndex = base.characters.indexOf(stolenChar);
+                        base.characters.splice(charIndex, 1);
+                        player.carrying = stolenChar;
+                        player.carryingFrom = nearEnemyBase;
+                        player.stealProgress = 0;
+                        player.stealingFrom = null;
+                        showNotification(`Stole ${stolenChar.emoji}! Return to base!`);
+                    }
+                }
+            } else {
+                player.stealProgress = 0;
+                player.stealingFrom = null;
+            }
+            
+            // Drop off at player base
+            if (player.carrying) {
+                const playerBase = bases[0];
+                if (circleInRect(player.x, player.y, player.radius, playerBase.dropZone)) {
+                    const char = player.carrying;
+                    char.x = playerBase.dropZone.x + Math.random() * playerBase.dropZone.width;
+                    char.y = playerBase.dropZone.y + Math.random() * playerBase.dropZone.height;
+                    char.inSafeRoom = false;
+                    playerBase.characters.push(char);
+                    gameState.collectedTypes.add(char.typeIndex);
+                    player.carrying = null;
+                    player.carryingFrom = null;
+                    showNotification(`${char.emoji} secured in base!`);
+                    checkCollectionComplete();
+                }
+            }
+        }
+        
+        function updateBots(deltaTime) {
+            bots.forEach((bot, botIndex) => {
+                const homeBase = bases[bot.homeBase];
+                
+                // Update cooldowns
+                if (bot.batCooldown > 0) bot.batCooldown -= deltaTime;
+                if (bot.stateTimer > 0) bot.stateTimer -= deltaTime;
+                
+                // Check if player is in bot's home base (defend)
+                const playerInMyBase = circleInRect(player.x, player.y, player.radius, homeBase);
+                if (playerInMyBase && bot.state !== 'defend') {
+                    bot.state = 'defend';
+                    bot.stateTimer = 0;
+                }
+                
+                // State machine
+                switch(bot.state) {
+                    case 'idle':
+                        if (bot.stateTimer <= 0) {
+                            // Decide what to do
+                            if (gameState.rareCharacter && Math.random() < 0.7) {
+                                bot.state = 'chaseRare';
+                            } else if (Math.random() < 0.4) {
+                                bot.state = 'stealFromPlayer';
+                            } else {
+                                bot.state = 'wander';
+                                bot.wanderTarget = {
+                                    x: 200 + Math.random() * (CANVAS_WIDTH - 400),
+                                    y: 150 + Math.random() * (CANVAS_HEIGHT - 300)
+                                };
+                            }
+                            bot.stateTimer = 3000 + Math.random() * 2000;
+                        }
+                        break;
+                        
+                    case 'wander':
+                        if (bot.wanderTarget) {
+                            const dist = distance(bot.x, bot.y, bot.wanderTarget.x, bot.wanderTarget.y);
+                            if (dist > 10) {
+                                const angle = Math.atan2(bot.wanderTarget.y - bot.y, bot.wanderTarget.x - bot.x);
+                                bot.x += Math.cos(angle) * bot.speed;
+                                bot.y += Math.sin(angle) * bot.speed;
+                            } else {
+                                bot.state = 'idle';
+                                bot.stateTimer = 1000;
+                            }
+                        }
+                        if (bot.stateTimer <= 0) {
+                            bot.state = 'idle';
+                        }
+                        break;
+                        
+                    case 'chaseRare':
+                        if (gameState.rareCharacter && !bot.carrying) {
+                            const dist = distance(bot.x, bot.y, gameState.rareCharacter.x, gameState.rareCharacter.y);
+                            if (dist > 20) {
+                                const angle = Math.atan2(gameState.rareCharacter.y - bot.y, gameState.rareCharacter.x - bot.x);
+                                bot.x += Math.cos(angle) * (bot.speed * 1.2);
+                                bot.y += Math.sin(angle) * (bot.speed * 1.2);
+                            } else {
+                                // Grab it
+                                bot.carrying = gameState.rareCharacter;
+                                bot.carryingFrom = -1;
+                                gameState.rareCharacter = null;
+                                bot.state = 'returnToBase';
+                                showNotification(`Bot grabbed the RARE character!`);
+                            }
+                        } else {
+                            bot.state = 'idle';
+                        }
+                        break;
+                        
+                    case 'stealFromPlayer':
+                        const playerBase = bases[0];
+                        if (!bot.carrying) {
+                            // Move to player base
+                            const targetX = playerBase.x + playerBase.width / 2;
+                            const targetY = playerBase.y + playerBase.height / 2;
+                            const dist = distance(bot.x, bot.y, targetX, targetY);
+                            
+                            if (dist > 30) {
+                                const angle = Math.atan2(targetY - bot.y, targetX - bot.x);
+                                bot.x += Math.cos(angle) * bot.speed;
+                                bot.y += Math.sin(angle) * bot.speed;
+                            } else {
+                                // Try to steal
+                                const stealableChars = playerBase.characters.filter(c => !c.inSafeRoom);
+                                if (stealableChars.length > 0) {
+                                    bot.stealProgress += deltaTime;
+                                    bot.stealingFrom = 0;
+                                    
+                                    if (bot.stealProgress >= STEAL_TIME) {
+                                        const stolenChar = stealableChars[Math.floor(Math.random() * stealableChars.length)];
+                                        const charIndex = playerBase.characters.indexOf(stolenChar);
+                                        playerBase.characters.splice(charIndex, 1);
+                                        bot.carrying = stolenChar;
+                                        bot.carryingFrom = 0;
+                                        bot.stealProgress = 0;
+                                        bot.stealingFrom = null;
+                                        bot.state = 'returnToBase';
+                                        showNotification(`⚠️ Bot stole your ${stolenChar.emoji}!`);
+                                    }
+                                } else {
+                                    bot.state = 'idle';
+                                }
+                            }
+                        } else {
+                            bot.state = 'returnToBase';
+                        }
+                        
+                        if (bot.stateTimer <= 0 && !bot.carrying) {
+                            bot.state = 'idle';
+                            bot.stealProgress = 0;
+                        }
+                        break;
+                        
+                    case 'returnToBase':
+                        const homeDrop = homeBase.dropZone;
+                        const targetX = homeDrop.x + homeDrop.width / 2;
+                        const targetY = homeDrop.y + homeDrop.height / 2;
+                        const dist = distance(bot.x, bot.y, targetX, targetY);
+                        
+                        let speed = bot.speed;
+                        if (bot.carrying) speed *= CARRYING_SPEED_MULT;
+                        
+                        if (dist > 20) {
+                            const angle = Math.atan2(targetY - bot.y, targetX - bot.x);
+                            bot.x += Math.cos(angle) * speed;
+                            bot.y += Math.sin(angle) * speed;
+                        } else if (bot.carrying) {
+                            // Deposit
+                            const char = bot.carrying;
+                            char.x = homeDrop.x + Math.random() * homeDrop.width;
+                            char.y = homeDrop.y + Math.random() * homeDrop.height;
+                            homeBase.characters.push(char);
+                            bot.carrying = null;
+                            bot.carryingFrom = null;
+                            bot.state = 'idle';
+                            bot.stateTimer = 2000;
+                        }
+                        break;
+                        
+                    case 'defend':
+                        if (playerInMyBase) {
+                            // Chase player
+                            const dist = distance(bot.x, bot.y, player.x, player.y);
+                            if (dist > bot.radius + player.radius) {
+                                const angle = Math.atan2(player.y - bot.y, player.x - bot.x);
+                                bot.x += Math.cos(angle) * (bot.speed * 1.3);
+                                bot.y += Math.sin(angle) * (bot.speed * 1.3);
+                            } else if (bot.batCooldown <= 0) {
+                                // Swing bat at player
+                                bot.isSwinging = true;
+                                bot.swingAngle = 0;
+                                bot.swingDirection = Math.atan2(player.y - bot.y, player.x - bot.x);
+                                bot.batCooldown = BAT_COOLDOWN * 1.5;
+                                
+                                // Hit player if carrying
+                                if (player.carrying && dist < BAT_RANGE + player.radius) {
+                                    const char = player.carrying;
+                                    if (player.carryingFrom >= 0) {
+                                        const originBase = bases[player.carryingFrom];
+                                        char.x = originBase.dropZone.x + Math.random() * originBase.dropZone.width;
+                                        char.y = originBase.dropZone.y + Math.random() * originBase.dropZone.height;
+                                        originBase.characters.push(char);
+                                    }
+                                    player.carrying = null;
+                                    player.carryingFrom = null;
+                                    showNotification('💥 Bot hit you! Character lost!');
+                                }
+                            }
+                        } else {
+                            bot.state = 'idle';
+                            bot.stateTimer = 1000;
+                        }
+                        break;
+                        
+                    case 'flee':
+                        const homeX = homeBase.x + homeBase.width / 2;
+                        const homeY = homeBase.y + homeBase.height / 2;
+                        const distHome = distance(bot.x, bot.y, homeX, homeY);
+                        
+                        if (distHome > 50) {
+                            const angle = Math.atan2(homeY - bot.y, homeX - bot.x);
+                            bot.x += Math.cos(angle) * (bot.speed * 1.5);
+                            bot.y += Math.sin(angle) * (bot.speed * 1.5);
+                        }
+                        
+                        if (bot.stateTimer <= 0) {
+                            bot.state = 'idle';
+                        }
+                        break;
+                }
+                
+                // Update swing animation
+                if (bot.isSwinging) {
+                    bot.swingAngle += 0.25;
+                    if (bot.swingAngle >= Math.PI) {
+                        bot.isSwinging = false;
+                        bot.swingAngle = 0;
+                    }
+                }
+                
+                // Bounds
+                bot.x = Math.max(bot.radius, Math.min(CANVAS_WIDTH - bot.radius, bot.x));
+                bot.y = Math.max(bot.radius + 50, Math.min(CANVAS_HEIGHT - bot.radius - 60, bot.y));
+            });
+        }
+        
+        // ============================================
+        // RENDERING
+        // ============================================
+        
+        function render() {
+            // Clear
+            ctx.fillStyle = '#0d1117';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            // Grid pattern background
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < CANVAS_WIDTH; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < CANVAS_HEIGHT; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CANVAS_WIDTH, y);
+                ctx.stroke();
+            }
+            
+            // Red Path
+            ctx.strokeStyle = '#8b0000';
+            ctx.lineWidth = 30;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(redPath.startX, redPath.startY);
+            ctx.lineTo(redPath.endX, redPath.endY);
+            ctx.stroke();
+            
+            // Path glow
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.3)';
+            ctx.lineWidth = 50;
+            ctx.beginPath();
+            ctx.moveTo(redPath.startX, redPath.startY);
+            ctx.lineTo(redPath.endX, redPath.endY);
+            ctx.stroke();
+            
+            // Void Gate
+            ctx.fillStyle = '#000';
+            ctx.fillRect(voidGate.x, voidGate.y, voidGate.width, voidGate.height);
+            ctx.strokeStyle = '#4a0080';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(voidGate.x, voidGate.y, voidGate.width, voidGate.height);
+            
+            // Void swirl effect
+            const time = Date.now() / 1000;
+            ctx.save();
+            ctx.translate(voidGate.x + voidGate.width / 2, voidGate.y + voidGate.height / 2);
+            for (let i = 0; i < 3; i++) {
+                ctx.rotate(time + i * Math.PI / 1.5);
+                ctx.strokeStyle = `rgba(128, 0, 255, ${0.5 - i * 0.15})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 15 + i * 8, 0, Math.PI);
+                ctx.stroke();
+            }
+            ctx.restore();
+            
+            // Draw bases
+            bases.forEach((base, index) => {
+                // Apply skin for player base
+                let fillColor = base.color;
+                let strokeColor = base.strokeColor;
+                
+                if (index === 0 && gameState.currentSkin !== 'default') {
+                    const skin = BASE_SKINS[gameState.currentSkin];
+                    fillColor = skin.fill;
+                    strokeColor = skin.stroke;
+                }
+                
+                // Base background
+                ctx.fillStyle = fillColor;
+                ctx.fillRect(base.x, base.y, base.width, base.height);
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(base.x, base.y, base.width, base.height);
+                
+                // Drop zone
+                ctx.fillStyle = 'rgba(0, 255, 100, 0.2)';
+                ctx.fillRect(base.dropZone.x, base.dropZone.y, base.dropZone.width, base.dropZone.height);
+                ctx.strokeStyle = 'rgba(0, 255, 100, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(base.dropZone.x, base.dropZone.y, base.dropZone.width, base.dropZone.height);
+                ctx.setLineDash([]);
+                
+                // Safe room
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.fillRect(base.safeRoom.x, base.safeRoom.y, base.safeRoom.width, base.safeRoom.height);
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.7)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(base.safeRoom.x, base.safeRoom.y, base.safeRoom.width, base.safeRoom.height);
+                
+                // Label
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Orbitron';
+                ctx.textAlign = 'center';
+                ctx.fillText(base.owner === 'player' ? 'YOUR BASE' : base.owner.toUpperCase(), 
+                    base.x + base.width / 2, base.y + 15);
+                
+                // Draw characters in base
+                base.characters.forEach(char => {
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(char.emoji, char.x, char.y);
+                    
+                    // Safe room indicator
+                    if (char.inSafeRoom) {
+                        ctx.strokeStyle = '#ffd700';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(char.x, char.y, 18, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                });
+            });
+            
+            // Draw rare character
+            if (gameState.rareCharacter) {
+                ctx.font = '32px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // Glow effect
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 20;
+                ctx.fillText(gameState.rareCharacter.emoji, gameState.rareCharacter.x, gameState.rareCharacter.y);
+                ctx.shadowBlur = 0;
+            }
+            
+            // Draw bots
+            bots.forEach(bot => {
+                // Body
+                ctx.beginPath();
+                ctx.arc(bot.x, bot.y, bot.radius, 0, Math.PI * 2);
+                ctx.fillStyle = bot.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Eyes
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(bot.x - 5, bot.y - 3, 4, 0, Math.PI * 2);
+                ctx.arc(bot.x + 5, bot.y - 3, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Angry eyebrows if defending
+                if (bot.state === 'defend') {
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bot.x - 10, bot.y - 10);
+                    ctx.lineTo(bot.x - 2, bot.y - 6);
+                    ctx.moveTo(bot.x + 10, bot.y - 10);
+                    ctx.lineTo(bot.x + 2, bot.y - 6);
+                    ctx.stroke();
+                }
+                
+                // Draw bat swing
+                if (bot.isSwinging) {
+                    ctx.save();
+                    ctx.translate(bot.x, bot.y);
+                    ctx.rotate(bot.swingDirection + bot.swingAngle - Math.PI / 2);
+                    ctx.fillStyle = '#8b4513';
+                    ctx.fillRect(-5, 0, 10, BAT_RANGE);
+                    ctx.restore();
+                }
+                
+                // Draw carried character
+                if (bot.carrying) {
+                    ctx.font = '20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(bot.carrying.emoji, bot.x, bot.y - bot.radius - 15);
+                }
+                
+                // Steal progress
+                if (bot.stealingFrom !== null && bot.stealProgress > 0) {
+                    const progress = bot.stealProgress / STEAL_TIME;
+                    ctx.strokeStyle = '#ff6600';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(bot.x, bot.y, bot.radius + 8, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+                    ctx.stroke();
+                }
+            });
+            
+            // Draw player
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            const gradient = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, player.radius);
+            gradient.addColorStop(0, '#4dc3ff');
+            gradient.addColorStop(1, '#0066cc');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Player face
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(player.x - 6, player.y - 4, 4, 0, Math.PI * 2);
+            ctx.arc(player.x + 6, player.y - 4, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.x - 6, player.y - 4, 2, 0, Math.PI * 2);
+            ctx.arc(player.x + 6, player.y - 4, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Smile
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y + 2, 8, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+            
+            // Draw bat swing
+            if (player.isSwinging) {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+                ctx.rotate(player.swingDirection + player.swingAngle - Math.PI / 2);
+                
+                // Bat
+                ctx.fillStyle = '#8b4513';
+                ctx.fillRect(-6, 0, 12, BAT_RANGE);
+                ctx.strokeStyle = '#5a3010';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-6, 0, 12, BAT_RANGE);
+                
+                // Swing arc effect
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, BAT_RANGE, -0.5, 0.5);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+            
+            // Draw carried character
+            if (player.carrying) {
+                ctx.font = '24px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(player.carrying.emoji, player.x, player.y - player.radius - 18);
+            }
+            
+            // Steal progress circle
+            if (player.stealProgress > 0 && player.stealingFrom !== null) {
+                const progress = player.stealProgress / STEAL_TIME;
+                
+                // Background circle
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, player.radius + 12, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Progress arc
+                ctx.strokeStyle = '#00ff88';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, player.radius + 12, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+                ctx.stroke();
+                ctx.lineCap = 'butt';
+            }
+            
+            // Center spawn indicator
+            if (!gameState.rareCharacter) {
+                const pulse = Math.sin(Date.now() / 500) * 0.3 + 0.7;
+                ctx.strokeStyle = `rgba(255, 215, 0, ${pulse * 0.5})`;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 40, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                ctx.fillStyle = `rgba(255, 255, 255, ${pulse * 0.5})`;
+                ctx.font = '10px Orbitron';
+                ctx.textAlign = 'center';
+                ctx.fillText('RARE SPAWN', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 55);
+            }
+        }
+        
+        // ============================================
+        // UI UPDATE
+        // ============================================
+        function updateUI() {
+            moneyDisplay.textContent = `$${Math.floor(gameState.money).toLocaleString()}`;
+            floorDisplay.textContent = gameState.floor;
+            collectionDisplay.textContent = `${gameState.collectedTypes.size}/${CHARACTER_TYPES.length}`;
+            
+            // Update rebirth button
+            const threshold = REBIRTH_THRESHOLDS[gameState.floor - 1];
+            if (gameState.floor >= 4) {
+                rebirthBtn.disabled = true;
+                rebirthBtn.textContent = 'MAX FLOOR';
+            } else if (gameState.money >= threshold) {
+                rebirthBtn.disabled = false;
+                rebirthBtn.textContent = `⚡ REBIRTH ⚡`;
+            } else {
+                rebirthBtn.disabled = true;
+                rebirthBtn.textContent = `$${threshold.toLocaleString()} to Rebirth`;
+            }
+            
+            // Update buy buttons
+            buyButtons.forEach(btn => {
+                const charIndex = parseInt(btn.dataset.char);
+                const price = CHARACTER_TYPES[charIndex].price;
+                btn.disabled = gameState.money < price;
+            });
+        }
+        
+        // ============================================
+        // GAME LOOP
+        // ============================================
+        let lastTime = 0;
+        
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            if (!gameState.isPaused) {
+                generateIncome(deltaTime);
+                spawnRareCharacter();
+                updatePlayer(deltaTime);
+                updateBots(deltaTime);
+                render();
+                updateUI();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        function init() {
+            initializeCharacters();
+            gameState.lastRareSpawn = Date.now() - RARE_SPAWN_INTERVAL + 10000; // First spawn in 10 seconds
+            requestAnimationFrame(gameLoop);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
+
